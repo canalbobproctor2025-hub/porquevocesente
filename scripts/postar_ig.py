@@ -29,6 +29,12 @@ from pathlib import Path
 
 import requests
 
+for _f in (sys.stdout, sys.stderr):  # Windows: evita erro ao imprimir acentos e símbolos
+    try:
+        _f.reconfigure(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+
 RAIZ = Path(__file__).resolve().parent.parent
 VERSAO = "v27.0"
 PASTA = RAIZ / "postagem"
@@ -164,8 +170,8 @@ def preparar(chave, mp4, capa):
 def erro_api(r):
     try:
         e = r.json().get("error", {})
-        if not e.get("message"):
-            return f"HTTP {r.status_code}: {r.text[:300]}"
+        if not e:  # o rupload responde em outro formato (debug_info)
+            return f"HTTP {r.status_code}: {r.text[:400]}"
         return f"HTTP {r.status_code}: {e.get('message')} (code {e.get('code')}, subcode {e.get('error_subcode')})"
     except Exception:
         return f"HTTP {r.status_code}: {r.text[:300]}"
@@ -201,6 +207,12 @@ class Api:
         if not r.ok:
             raise RuntimeError("upload do vídeo falhou: " + erro_api(r))
         return resp["id"]
+
+    def criar_container_link(self, url, legenda, thumb_ms):
+        """O Instagram busca o vídeo no Release público (o rupload recusa alguns vídeos com ProcessingFailedError)."""
+        extra = {"thumb_offset": str(thumb_ms)} if thumb_ms else {}
+        return self.post(f"{self.ig}/media", media_type="REELS", video_url=url, caption=legenda,
+                         share_to_feed="true", **extra)["id"]
 
     def esperar(self, container, limite_s=900):
         inicio = time.time()
@@ -316,9 +328,11 @@ def agendado():
     posta se hoje saíram menos posts do que horários já passados, com no mínimo 50 min entre posts."""
     agora = datetime.now()
     hoje = agora.strftime("%Y-%m-%d")
-    devidos = sum(1 for h in HORARIOS if agora.strftime("%H:%M") >= h)
+    # COMECA_EM (ex.: 2026-12-18T18:00): horários e posts anteriores não contam, para não "recuperar" o que nunca foi agendado
+    comeca = os.environ.get("COMECA_EM", "")
+    devidos = sum(1 for h in HORARIOS if agora.strftime("%H:%M") >= h and f"{hoje}T{h}" >= comeca)
     datas = sorted(v["publicado_em"] for v in ler_json(REGISTRO).values() if v.get("publicado_em"))
-    feitos = sum(1 for d in datas if d.startswith(hoje))
+    feitos = sum(1 for d in datas if d.startswith(hoje) and d >= comeca)
     if feitos >= devidos:
         return print(f"Em dia: {feitos} post(s) hoje para {devidos} horário(s) já passados.")
     if datas and (agora - datetime.fromisoformat(datas[-1])).total_seconds() < 50 * 60:
@@ -346,16 +360,13 @@ def postar():
         container = item.get("container")
         if not container or time.time() - item.get("container_em", 0) > 20 * 3600:
             log(f"{chave}: enviando vídeo...")
-            arq, thumb = preparar(chave, mp4, capa)
-            for tentativa in range(1, 4):  # o envio às vezes falha do lado da Meta; repetir aqui não duplica post
-                try:
-                    container = api.criar_container(arq, legenda, thumb)
-                    break
-                except (RuntimeError, requests.RequestException) as e:
-                    if tentativa == 3:
-                        raise
-                    log(f"{chave}: envio {tentativa}/3 falhou ({e}); tento de novo em 30 s.")
-                    time.sleep(30)
+            repo = os.environ.get("GITHUB_REPOSITORY")
+            if NUVEM and repo:
+                url = f"https://github.com/{repo}/releases/download/{chave.split('/')[0]}/{mp4.name}"
+                container = api.criar_container_link(url, legenda, ler_json(MANIFESTO)[chave].get("thumb_ms"))
+            else:
+                arq, thumb = preparar(chave, mp4, capa)
+                container = api.criar_container(arq, legenda, thumb)
             item.update(status="enviado", container=container, container_em=time.time())
             reg[chave] = item
             salvar_json(REGISTRO, reg)
@@ -368,6 +379,7 @@ def postar():
         salvar_json(REGISTRO, reg)
         log(f"{chave}: PUBLICADO {item['link']}")
     except Exception as e:  # noqa: BLE001
+        item.pop("container", None)  # container recusado não serve para a próxima tentativa
         item.update(status="falhou", erro=str(e)[:500], tentativas=item.get("tentativas", 0) + 1)
         reg[chave] = item
         salvar_json(REGISTRO, reg)
