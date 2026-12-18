@@ -4,3 +4,5 @@
 [2026-12-18 20:38:58] lote01/01-projecao-jung: envio 1/3 falhou (upload do vídeo falhou: HTTP 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}); tento de novo em 30 s.
 [2026-12-18 20:40:00] lote01/01-projecao-jung: envio 2/3 falhou (upload do vídeo falhou: HTTP 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}); tento de novo em 30 s.
 [2026-12-18 20:41:03] lote01/01-projecao-jung: FALHOU (upload do vídeo falhou: HTTP 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}). Fica no topo da fila para o próximo horário.
+[2026-12-18 20:39:36] lote01/01-projecao-jung: enviando vídeo...
+[2026-12-18 20:40:12] lote01/01-projecao-jung: envio 1/3 falhou (upload do vídeo falhou: HTTP 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}); tento de novo em 30 s.
