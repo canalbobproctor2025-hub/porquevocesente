@@ -1,7 +1,11 @@
 {
  "lote01/01-projecao-jung": {
-  "erro": "upload do vídeo falhou: HTTP 400: {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
-  "status": "falhou",
+  "container": "17891505168512658",
+  "container_em": 1797637453.5840843,
+  "link": "https://www.instagram.com/reel/DhG9lRXMoRA/",
+  "media_id": "18115624148336738",
+  "publicado_em": "2026-12-18T20:45:03",
+  "status": "publicado",
   "tentativas": 2
  }
 }
