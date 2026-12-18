@@ -1,0 +1,14 @@
+.env
+.env.*
+postagem/fila/
+postagem/envio/
+*.mp4
+*.mp3
+*.wav
+*.srt
+perfil_tmp*/
+node_modules/
+__pycache__/
+.claude/
+reel*/
+perfil/
