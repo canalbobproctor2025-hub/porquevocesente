@@ -164,6 +164,8 @@ def preparar(chave, mp4, capa):
 def erro_api(r):
     try:
         e = r.json().get("error", {})
+        if not e.get("message"):
+            return f"HTTP {r.status_code}: {r.text[:300]}"
         return f"HTTP {r.status_code}: {e.get('message')} (code {e.get('code')}, subcode {e.get('error_subcode')})"
     except Exception:
         return f"HTTP {r.status_code}: {r.text[:300]}"
@@ -345,7 +347,15 @@ def postar():
         if not container or time.time() - item.get("container_em", 0) > 20 * 3600:
             log(f"{chave}: enviando vídeo...")
             arq, thumb = preparar(chave, mp4, capa)
-            container = api.criar_container(arq, legenda, thumb)
+            for tentativa in range(1, 4):  # o envio às vezes falha do lado da Meta; repetir aqui não duplica post
+                try:
+                    container = api.criar_container(arq, legenda, thumb)
+                    break
+                except (RuntimeError, requests.RequestException) as e:
+                    if tentativa == 3:
+                        raise
+                    log(f"{chave}: envio {tentativa}/3 falhou ({e}); tento de novo em 30 s.")
+                    time.sleep(30)
             item.update(status="enviado", container=container, container_em=time.time())
             reg[chave] = item
             salvar_json(REGISTRO, reg)
