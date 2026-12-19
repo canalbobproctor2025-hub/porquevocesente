@@ -24,7 +24,8 @@ jobs:
     timeout-minutes: 30
     env:
       TZ: America/Sao_Paulo
-      HORARIOS: "18:00"
+      HORARIOS: "08:00,11:30,14:00,18:00,21:00"   # 5 reels por dia, horario de Brasilia
+      COMECA_EM: "2026-12-19T00:00"   # nao recuperar horarios de antes do lote02
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -23,7 +23,8 @@ jobs:
       TZ: America/Sao_Paulo
       IG_NUVEM: "1"
       IG_MODO: facebook
-      HORARIOS: "18:00"   # um reel por dia; separar por virgula para mais
+      HORARIOS: "08:00,11:30,14:00,18:00,21:00"   # 5 reels por dia, horario de Brasilia
+      COMECA_EM: "2026-12-19T00:00"   # nao recuperar horarios de antes do lote02
       IG_TOKEN: ${{ secrets.IG_TOKEN }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
       GH_TOKEN: ${{ github.token }}
